@@ -95,7 +95,7 @@ impl<'h> ResolverImpl<'h> {
         // resolve include! for rust file
         if arg.ends_with(".rs") {
             let absolute_path = if Path::new(&*arg).is_absolute() {
-                PathBuf::from(&arg[1..])
+                PathBuf::from(&arg)
             } else {
                 self.path_stack.last().unwrap().parent().unwrap().join(arg)
             };
@@ -115,7 +115,7 @@ impl<'h> ResolverImpl<'h> {
         // TODO: How should arguments be interpreted on Windows?
         let child_template_file = if Path::new(&*arg).is_absolute() {
             // absolute imclude
-            PathBuf::from(&arg[1..])
+            PathBuf::from(&arg)
         } else {
             // relative include
             self.path_stack.last().unwrap().parent().unwrap().join(arg)
@@ -176,5 +176,71 @@ impl<'h> VisitMut for ResolverImpl<'h> {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn absolute_include_path_is_not_stripped() {
+        let captured = std::rc::Rc::new(std::cell::RefCell::new(None as Option<std::path::PathBuf>));
+        let handler: IncludeHandler<'static> = Arc::new({
+            let captured = std::rc::Rc::clone(&captured);
+            move |path: &Path| {
+                *captured.borrow_mut() = Some(path.to_path_buf());
+                Ok(syn::parse2(quote! { {} }).unwrap())
+            }
+        });
+
+        let mut resolver_impl = ResolverImpl {
+            path_stack: vec![std::path::PathBuf::from("/root/template.stpl")],
+            deps: Vec::new(),
+            error: None,
+            include_handler: handler,
+        };
+
+        let mac: Macro = syn::parse2(quote! { include!("/abs/path.stpl") }).unwrap();
+        let result = resolver_impl.resolve_include(&mac);
+        assert!(
+            result.is_ok(),
+            "resolve_include failed: {:?}",
+            result.err()
+        );
+
+        let captured_path = captured.borrow().clone().unwrap();
+        assert_eq!(captured_path, std::path::PathBuf::from("/abs/path.stpl"));
+    }
+
+    #[test]
+    fn relative_include_path_joins_with_parent() {
+        let captured = std::rc::Rc::new(std::cell::RefCell::new(None as Option<std::path::PathBuf>));
+        let handler: IncludeHandler<'static> = Arc::new({
+            let captured = std::rc::Rc::clone(&captured);
+            move |path: &Path| {
+                *captured.borrow_mut() = Some(path.to_path_buf());
+                Ok(syn::parse2(quote! { {} }).unwrap())
+            }
+        });
+
+        let mut resolver_impl = ResolverImpl {
+            path_stack: vec![std::path::PathBuf::from("/root/templates/page.stpl")],
+            deps: Vec::new(),
+            error: None,
+            include_handler: handler,
+        };
+
+        let mac: Macro = syn::parse2(quote! { include!("child.stpl") }).unwrap();
+        let result = resolver_impl.resolve_include(&mac);
+        assert!(
+            result.is_ok(),
+            "resolve_include failed: {:?}",
+            result.err()
+        );
+
+        let captured_path = captured.borrow().clone().unwrap();
+        assert_eq!(captured_path, std::path::PathBuf::from("/root/templates/child.stpl"));
     }
 }
