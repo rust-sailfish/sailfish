@@ -92,13 +92,28 @@ impl<'h> ResolverImpl<'h> {
             }
         };
 
+        // Absolute include paths escape the template tree: they are handed to
+        // the include handler verbatim (and, for `.rs` includes, emitted verbatim
+        // into rustc's `include!` macro), which allows reading arbitrary files
+        // such as `include!("/etc/passwd")`. Relative paths are the only supported
+        // form and are resolved against the current template's parent directory.
+        if Path::new(&*arg).is_absolute() {
+            let msg = format!(
+                "absolute include paths are not allowed: {:?}",
+                arg
+            );
+            return Err(make_error!(ErrorKind::AnalyzeError(msg)));
+        }
+
         // resolve include! for rust file
         if arg.ends_with(".rs") {
-            let absolute_path = if Path::new(&*arg).is_absolute() {
-                PathBuf::from(&arg)
-            } else {
-                self.path_stack.last().unwrap().parent().unwrap().join(arg)
-            };
+            let absolute_path = self
+                .path_stack
+                .last()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .join(arg);
 
             return if let Some(absolute_path_str) = absolute_path.to_str() {
                 Ok(syn::parse2(quote! { include!(#absolute_path_str) }).unwrap())
@@ -113,13 +128,13 @@ impl<'h> ResolverImpl<'h> {
 
         // resolve the template file path
         // TODO: How should arguments be interpreted on Windows?
-        let child_template_file = if Path::new(&*arg).is_absolute() {
-            // absolute imclude
-            PathBuf::from(&arg)
-        } else {
-            // relative include
-            self.path_stack.last().unwrap().parent().unwrap().join(arg)
-        };
+        let child_template_file = self
+            .path_stack
+            .last()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join(arg);
 
         // parse and translate the child template
         let mut blk = (*self.include_handler)(&child_template_file).chain_err(|| {
@@ -185,14 +200,9 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn absolute_include_path_is_not_stripped() {
-        let captured = std::rc::Rc::new(std::cell::RefCell::new(None as Option<std::path::PathBuf>));
-        let handler: IncludeHandler<'static> = Arc::new({
-            let captured = std::rc::Rc::clone(&captured);
-            move |path: &Path| {
-                *captured.borrow_mut() = Some(path.to_path_buf());
-                Ok(syn::parse2(quote! { {} }).unwrap())
-            }
+    fn absolute_include_paths_are_rejected() {
+        let handler: IncludeHandler<'static> = Arc::new(|_path: &Path| {
+            unreachable!("include handler must not be invoked for absolute paths")
         });
 
         let mut resolver_impl = ResolverImpl {
@@ -202,16 +212,18 @@ mod tests {
             include_handler: handler,
         };
 
-        let mac: Macro = syn::parse2(quote! { include!("/abs/path.stpl") }).unwrap();
+        // absolute template include must be rejected
+        let mac = syn::parse2(quote! { include!("/abs/path.stpl") }).unwrap();
         let result = resolver_impl.resolve_include(&mac);
         assert!(
-            result.is_ok(),
-            "resolve_include failed: {:?}",
-            result.err()
+            result.is_err(),
+            "absolute template include must be rejected"
         );
 
-        let captured_path = captured.borrow().clone().unwrap();
-        assert_eq!(captured_path, std::path::PathBuf::from("/abs/path.stpl"));
+        // absolute .rs include must be rejected
+        let mac = syn::parse2(quote! { include!("/abs/path.rs") }).unwrap();
+        let result = resolver_impl.resolve_include(&mac);
+        assert!(result.is_err(), "absolute .rs include must be rejected");
     }
 
     #[test]
