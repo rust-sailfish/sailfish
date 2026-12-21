@@ -3,7 +3,6 @@ name = "sailfish-compiler"
 version = "0.11.10"
 authors = ["Ryohei Machida <orcinus4627@gmail.com>"]
 description = "Simple, small, and extremely fast template engine for Rust"
-homepage = "https://github.com/rust-sailfish/sailfish"
 repository = "https://github.com/rust-sailfish/sailfish"
 readme = "../README.md"
 keywords = ["markup", "template", "html"]
