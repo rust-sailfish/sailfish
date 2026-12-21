@@ -79,6 +79,22 @@ struct ResolverImpl<'h> {
     include_handler: IncludeHandler<'h>,
 }
 
+fn is_absolute_include_path(path: &str) -> bool {
+    let native_path = Path::new(path);
+    if native_path.is_absolute() || native_path.has_root() {
+        return true;
+    }
+
+    let bytes = path.as_bytes();
+    if matches!(bytes.first(), Some(b'/') | Some(b'\\')) {
+        return true;
+    }
+
+    bytes.len() >= 2
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+}
+
 impl<'h> ResolverImpl<'h> {
     fn resolve_include(&mut self, mac: &Macro) -> Result<Expr, Error> {
         let arg = match syn::parse2::<LitStr>(mac.tokens.clone()) {
@@ -97,7 +113,7 @@ impl<'h> ResolverImpl<'h> {
         // into rustc's `include!` macro), which allows reading arbitrary files
         // such as `include!("/etc/passwd")`. Relative paths are the only supported
         // form and are resolved against the current template's parent directory.
-        if Path::new(&*arg).is_absolute() {
+        if is_absolute_include_path(&arg) {
             let msg = format!(
                 "absolute include paths are not allowed: {:?}",
                 arg
@@ -212,18 +228,22 @@ mod tests {
             include_handler: handler,
         };
 
-        // absolute template include must be rejected
-        let mac = syn::parse2(quote! { include!("/abs/path.stpl") }).unwrap();
-        let result = resolver_impl.resolve_include(&mac);
-        assert!(
-            result.is_err(),
-            "absolute template include must be rejected"
-        );
-
-        // absolute .rs include must be rejected
-        let mac = syn::parse2(quote! { include!("/abs/path.rs") }).unwrap();
-        let result = resolver_impl.resolve_include(&mac);
-        assert!(result.is_err(), "absolute .rs include must be rejected");
+        for include_path in [
+            "/abs/path.stpl",
+            "/abs/path.rs",
+            r"\abs\path.stpl",
+            r"C:\abs\path.stpl",
+            "C:/abs/path.stpl",
+            r"\\server\share\path.stpl",
+        ] {
+            let lit = syn::LitStr::new(include_path, proc_macro2::Span::call_site());
+            let mac = syn::parse2(quote! { include!(#lit) }).unwrap();
+            let result = resolver_impl.resolve_include(&mac);
+            assert!(
+                result.is_err(),
+                "absolute include must be rejected: {include_path}"
+            );
+        }
     }
 
     #[test]
