@@ -78,9 +78,8 @@ pub fn rustfmt_block(source: &str) -> io::Result<String> {
 }
 
 #[cfg(all(feature = "procmacro", not(feature = "hermetic")))]
-pub fn filetime(input: &Path) -> filetime::FileTime {
-    use filetime::FileTime;
+pub fn filetime(input: &Path) -> std::time::SystemTime {
     fs::metadata(input)
         .and_then(|metadata| metadata.modified())
-        .map_or(FileTime::zero(), FileTime::from_system_time)
+    .unwrap_or(std::time::UNIX_EPOCH)
 }
