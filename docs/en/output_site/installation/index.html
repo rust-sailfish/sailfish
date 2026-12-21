@@ -633,7 +633,7 @@
 <h1 id="installation">Installation</h1>
 <p>Sailfish requires Rust 1.89 or later. Add the following dependency to your <code>Cargo.toml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">[dependencies]</span>
-<span class="n">sailfish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.11.11"</span>
+<span class="n">sailfish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.11.12"</span>
 </code></pre></div>
 <p>The default <code>derive</code> feature re-exports the derive macros from <code>sailfish</code>, so a
 separate dependency on <code>sailfish-macros</code> is not required.</p>
@@ -677,11 +677,11 @@ separate dependency on <code>sailfish-macros</code> is not required.</p>
 </table>
 <p>For example, enable the JSON filter while keeping the default features:</p>
 <div class="highlight"><pre><span></span><code><span class="k">[dependencies]</span>
-<span class="n">sailfish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.10"</span><span class="p">,</span><span class="w"> </span><span class="n">features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.11"</span>
+<span class="n">sailfish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.12"</span><span class="p">,</span><span class="w"> </span><span class="n">features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.12"</span>
 </code></pre></div>
 <p>To use derive macros without reading configuration files:</p>
 <div class="highlight"><pre><span></span><code><span class="k">[dependencies]</span>
-<span class="n">sailfish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.10"</span><span class="p">,</span><span class="w"> </span><span class="n">default-features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.11"</span>
+<span class="n">sailfish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.12"</span><span class="p">,</span><span class="w"> </span><span class="n">default-features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">features</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.11.12"</span>
 </code></pre></div>
 <p>Options set with <code>#[template(...)]</code> remain available when <code>config</code> is disabled.</p>
 

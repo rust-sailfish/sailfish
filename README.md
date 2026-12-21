@@ -27,7 +27,7 @@ Dependencies:
 
 ```toml
 [dependencies]
-sailfish = "0.11.11"
+sailfish = "0.11.12"
 ```
 
 You can choose to use `TemplateSimple` to access fields directly:
@@ -143,9 +143,6 @@ This project is [MIT](./LICENSE) licensed.
 
 ## Documentation Deployment Instructions
 ```
-sudo apt install mkdocs mkdocs-material
-cd sailfish_root_folder &&
-cd docs && cd en 
-mkdocs build
+Please see the project's `build-docs.py` file.
 
 ```

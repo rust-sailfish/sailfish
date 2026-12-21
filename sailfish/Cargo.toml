@@ -1,6 +1,6 @@
 [package]
 name = "sailfish"
-version = "0.11.11"
+version = "0.11.12"
 authors = ["Ryohei Machida <orcinus4627@gmail.com>"]
 description = "Simple, small, and extremely fast template engine for Rust"
 repository = "https://github.com/rust-sailfish/sailfish"
@@ -32,7 +32,7 @@ serde_json = { version = "1.0.157", optional = true }
 
 [dependencies.sailfish-macros]
 path = "../sailfish-macros"
-version = "0.11.11"
+version = "0.11.12"
 default-features = false
 optional = true
 
