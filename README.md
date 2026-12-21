@@ -27,7 +27,7 @@ Dependencies:
 
 ```toml
 [dependencies]
-sailfish = "0.11.9"
+sailfish = "0.11.10"
 ```
 
 You can choose to use `TemplateSimple` to access fields directly:

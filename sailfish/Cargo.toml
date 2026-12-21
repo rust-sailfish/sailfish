@@ -1,6 +1,6 @@
 [package]
 name = "sailfish"
-version = "0.11.9"
+version = "0.11.10"
 authors = ["Ryohei Machida <orcinus4627@gmail.com>"]
 description = "Simple, small, and extremely fast template engine for Rust"
 homepage = "https://github.com/rust-sailfish/sailfish"
@@ -28,12 +28,12 @@ hermetic = ["sailfish-macros/hermetic"]
 [dependencies]
 itoap = "1.0.1"
 ryu = "1.0.23"
-serde = { version = "1.0.229", optional = true }
-serde_json = { version = "1.0.154", optional = true }
+serde = { version = "1.0.230", optional = true }
+serde_json = { version = "1.0.157", optional = true }
 
 [dependencies.sailfish-macros]
 path = "../sailfish-macros"
-version = "0.11.9"
+version = "0.11.10"
 default-features = false
 optional = true
 

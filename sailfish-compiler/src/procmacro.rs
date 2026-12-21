@@ -312,11 +312,13 @@ fn derive_template_common_impl(
                         // 5. Next cargo build detects output file with timestamp t' > t and rebuilds.
                         // 6. Sailfish compiler does not regenerate output due to timestamp logic above.
                         // 7. Build finishes with timestamp t'.
-                        let _ = filetime::set_file_times(
-                            &output_file,
-                            input_filetime,
-                            input_filetime,
-                        );
+                        let _ = std::fs::File::open(&output_file).and_then(|file| {
+                            file.set_times(
+                                std::fs::FileTimes::new()
+                                    .set_accessed(input_filetime.into())
+                                    .set_modified(input_filetime.into()),
+                            )
+                        });
                     }
 
                     Ok(report.deps)
