@@ -12,10 +12,10 @@ def build_docs(input_dir: str, output_dir: str):
     except:
         print("Couldn't install python3-pip. It may already be installed.")
     subprocess.call('python3 -m pip install --upgrade pip', shell=True, cwd=input_dir)
-    subprocess.call('python3 -m pip install mkdocs', shell=True, cwd=input_dir)
+    subprocess.call('python3 -m pip install --upgrade zensical', shell=True, cwd=input_dir)
     subprocess.call('python3 -m pip install mkdocs-material', shell=True, cwd=input_dir)
 
-    subprocess.call('python3 -m mkdocs build', shell=True, cwd=input_dir)
+    subprocess.call('python3 -m zensical build', shell=True, cwd=input_dir)
     site_dir = os.path.join(input_dir, 'site')
     #shutil.copytree(site_dir, output_dir)
 
