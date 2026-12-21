@@ -43,7 +43,7 @@ def main() -> None:
     current_directory = os.getcwd()
     print(current_directory)
     build_docs(current_directory, output_dir='site/en')
-
+    print('Site has been built in the following directory: ' + os.path.join(current_directory, 'output_site'))
 
 if __name__ == '__main__':
     main()
