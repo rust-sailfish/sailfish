@@ -400,33 +400,50 @@ impl<'a, T: Render + ?Sized> Render for Truncate<'a, T> {
     fn render(&self, b: &mut Buffer) -> Result<(), RenderError> {
         let old_len = b.len();
         self.0.render(b)?;
-        truncate_impl(b, old_len, self.1)
+
+        let content = b.as_str().get(old_len..).ok_or(RenderError::BufSize)?;
+        if let Some((idx, _)) = content.char_indices().nth(self.1) {
+            truncate_impl(b, old_len + idx);
+        }
+        Ok(())
     }
 
     #[inline]
     fn render_escaped(&self, b: &mut Buffer) -> Result<(), RenderError> {
         let old_len = b.len();
         self.0.render_escaped(b)?;
-        truncate_impl(b, old_len, self.1)
+
+        let content = b.as_str().get(old_len..).ok_or(RenderError::BufSize)?;
+        if let Some(idx) = nth_escaped_char(content, self.1) {
+            truncate_impl(b, old_len + idx);
+        }
+        Ok(())
     }
 }
 
-fn truncate_impl(
-    b: &mut Buffer,
-    old_len: usize,
-    limit: usize,
-) -> Result<(), RenderError> {
-    let new_contents = b.as_str().get(old_len..).ok_or(RenderError::BufSize)?;
-
-    if let Some(idx) = new_contents.char_indices().nth(limit).map(|(i, _)| i) {
-        unsafe { b._set_len(old_len.wrapping_add(idx)) };
-        b.push_str("...");
+/// Returns the byte offset of the `n`th character of escaped contents, counting
+/// each escape sequence emitted by sailfish as the one character it stands for
+fn nth_escaped_char(s: &str, n: usize) -> Option<usize> {
+    let mut idx = 0;
+    for _ in 0..n {
+        let rest = &s[idx..];
+        idx += match rest.chars().next()? {
+            '&' => escaped_entity_len(rest.as_bytes()).unwrap_or(1),
+            c => c.len_utf8(),
+        };
     }
+    (idx < s.len()).then_some(idx)
+}
 
-    Ok(())
+fn truncate_impl(b: &mut Buffer, new_len: usize) {
+    debug_assert!(b.as_str().is_char_boundary(new_len));
+    unsafe { b._set_len(new_len) };
+    b.push_str("...");
 }
 
 /// Limit length of rendered contents, appends '...' if truncated
+///
+/// In escaped contents, an escape sequence such as `&lt;` counts as one character.
 ///
 /// # Examples
 ///
@@ -766,8 +783,18 @@ mod tests {
         assert_render(&truncate(&std::f64::consts::PI, 10), "3.14159265...");
         assert_render(&truncate(&std::f64::consts::PI, 20), "3.141592653589793");
 
-        assert_render_escaped(&truncate("foo<br>bar", 10), "foo&lt;br&...");
+        // an escape sequence counts as one character and is never cut
+        assert_render_escaped(&truncate("foo<br>bar", 3), "foo...");
+        assert_render_escaped(&truncate("foo<br>bar", 4), "foo&lt;...");
+        assert_render_escaped(&truncate("foo<br>bar", 6), "foo&lt;br...");
+        assert_render_escaped(&truncate("foo<br>bar", 7), "foo&lt;br&gt;...");
+        assert_render_escaped(&truncate("foo<br>bar", 10), "foo&lt;br&gt;bar");
         assert_render_escaped(&truncate("foo<br>bar", 20), "foo&lt;br&gt;bar");
+        assert_render_escaped(&truncate("\"&'<>", 0), "...");
+        assert_render_escaped(&truncate("\"&'<>", 3), "&quot;&amp;&#039;...");
+        assert_render_escaped(&truncate("\"&'<>", 5), "&quot;&amp;&#039;&lt;&gt;");
+        assert_render_escaped(&truncate("魑&魅", 2), "魑&amp;...");
+        assert_render_escaped(&truncate(&CustomEscapedRender, 11), "escaped &co...");
 
         // non-ascii
         assert_render(&truncate("魑魅魍魎", 0), "...");
@@ -895,6 +922,6 @@ mod tests {
 
         assert_render(&truncate(&lower("Was möchtest du?"), 10), "was möchte...");
         assert_render(&truncate(&upper("Was möchtest du?"), 10), "WAS MÖCHTE...");
-        assert_render_escaped(&upper(&truncate("foo<br>bar", 10)), "FOO&lt;BR&...");
+        assert_render_escaped(&upper(&truncate("foo<br>bar", 7)), "FOO&lt;BR&gt;...");
     }
 }
