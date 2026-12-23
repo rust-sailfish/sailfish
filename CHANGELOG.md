@@ -6,6 +6,8 @@
   `<%= "&" | upper %>` now renders `&amp;` instead of `&AMP;`
 * `lower` filter no longer leaves partial output behind when rendering
   fails, and no longer panics when a custom renderer shrinks the buffer
+* `truncate` filter counts an HTML escape sequence as one character and no longer
+  cuts it: `<%= "a<b" | truncate(2) %>` now renders `a&lt;...` instead of `a&...`
 * Unescaped `json` filter output now uses JSON Unicode escapes for `<`, `>`,
   `&`, `'`, U+2028, and U+2029 so it can be embedded directly in script elements.
   The serialized text changes, but the decoded JSON values are preserved.
